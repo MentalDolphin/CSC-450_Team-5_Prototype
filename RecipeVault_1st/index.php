@@ -31,7 +31,7 @@ if (isset($_SESSION['email_address'])) {
     <title>RecipeVault</title>
 
     <link rel="stylesheet" href="resources/style.css" />
-    <script src="script.js" defer="defer"></script>
+    <script type="module" src="js/main.js"></script>
 </head>
 
 <body>
@@ -231,8 +231,8 @@ if (isset($_SESSION['email_address'])) {
                     </div>
                 </div>
 
-                <label for="recipeIngredients">Ingredients</label>
-                <div id="recipeIngredients">
+                <span id="ingredientsLabel" class="label">Ingredients</span>
+                <div id="recipeIngredients" role="group" aria-labelledby="ingredientsLabel">
                     <div class="ingredient-row">
                         <input
                             class="ingredientAmount"

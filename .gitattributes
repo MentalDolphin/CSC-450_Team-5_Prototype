@@ -1,0 +1,10 @@
+# Shell scripts must use Unix line endings
+*.sh text eol=lf
+
+# SQL files
+*.sql text eol=lf
+
+# Docker files
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

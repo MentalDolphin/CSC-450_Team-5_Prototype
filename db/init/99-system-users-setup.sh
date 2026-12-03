@@ -1,48 +1,78 @@
-#! /bin/bash
-set -e
+#!/bin/bash
+set -euo pipefail
 # This is used to initialize the database users.
 
 # Used for docker-compose (maybe also podman-compose)
 SECRETS_PATH=/run/secrets
 
-RV_SERVERAUTH_PASS=$(cat "${SECRETS_PATH}"/serverauth_pass)
-RV_SERVERRECIPE_PASS=$(cat "${SECRETS_PATH}"/serverrecipe_pass)
-RV_ROOT_PASS=$(cat "${SECRETS_PATH}"/root_pass)
+read_secret() {
+    local value
+    value=$(tr -d '\r\n' < "${SECRETS_PATH}/$1")
 
-ls "${SECRETS_PATH}"
+    if [[ ! "$value" =~ ^[a-fA-F0-9]{64}$ ]]; then
+        echo "Invalid password format in $1" >&2
+        exit 1
+    fi
+
+    printf '%s' "$value"
+}
+
+RV_SERVERAUTH_PASS=$(read_secret serverauth_pass)
+RV_SERVERRECIPE_PASS=$(read_secret serverrecipe_pass)
+RV_ROOT_PASS=$(read_secret root_pass)
 
 mariadb \
-  --protocol=socket \
-  -u root \
-  -p"${RV_ROOT_PASS}" \
-  <<EOF
+    --protocol=socket \
+    -u root \
+    --password="${RV_ROOT_PASS}" <<EOF
 
 -- Set up auth user
 -- Note: Please fill in the password (where it says FILL_ME_PLEASE), and use it for authentication in private/do-login-dbconn.php
-create user serverauth@'%' identified by '${RV_SERVERAUTH_PASS}';
+CREATE USER IF NOT EXISTS 'serverauth'@'%'
+IDENTIFIED BY '${RV_SERVERAUTH_PASS}';
+ALTER USER 'serverauth'@'%'
+IDENTIFIED BY '${RV_SERVERAUTH_PASS}';
 
-grant select, update, insert, delete on RecipeVault.AuthTable to serverauth@'%';
-grant execute on procedure RecipeVault.add_user to serverauth@'%';
-grant execute on procedure RecipeVault.check_pass to serverauth@'%';
-grant execute on function RecipeVault.lookup_user to serverauth@'%';
+GRANT SELECT, UPDATE, INSERT, DELETE
+ON RecipeVault.AuthTable TO 'serverauth'@'%';
+GRANT EXECUTE ON PROCEDURE RecipeVault.add_user
+TO 'serverauth'@'%';
+GRANT EXECUTE ON PROCEDURE RecipeVault.check_pass
+TO 'serverauth'@'%';
+GRANT EXECUTE ON FUNCTION RecipeVault.lookup_user
+TO 'serverauth'@'%';
 
 -- Set up lookup user
-
 -- Note: Please fill in the password (where it says FILL_ME_PLEASE), and use it for authentication in private/do-recipe-dbconn.php
-create user if not exists serverrecipe@'%' identified by '${RV_SERVERRECIPE_PASS}';
+CREATE USER IF NOT EXISTS 'serverrecipe'@'%'
+IDENTIFIED BY '${RV_SERVERRECIPE_PASS}';
+ALTER USER 'serverrecipe'@'%'
+IDENTIFIED BY '${RV_SERVERRECIPE_PASS}';
 
 -- Allow viewing non-sensitive data about users present
-grant select (UserId, EmailAddr) on RecipeVault.AuthTable to serverrecipe@'%';
+GRANT SELECT (UserId, EmailAddr)
+ON RecipeVault.AuthTable TO 'serverrecipe'@'%';
 -- Recipes, RecipeData, Ingredients, RecipeIngredients
-grant select, update, insert, delete on RecipeVault.Recipes to serverrecipe@'%';
-grant select, update, insert, delete on RecipeVault.RecipeData to serverrecipe@'%';
-grant select, update, insert, delete on RecipeVault.Ingredients to serverrecipe@'%';
-grant select, update, insert, delete on RecipeVault.RecipeIngredients to serverrecipe@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON RecipeVault.Recipes TO 'serverrecipe'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON RecipeVault.RecipeData TO 'serverrecipe'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON RecipeVault.Ingredients TO 'serverrecipe'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON RecipeVault.RecipeIngredients TO 'serverrecipe'@'%';
 -- Allows using the functions and procedures
-grant execute on function RecipeVault.recipe_new_revision to serverrecipe@'%';
-grant execute on function RecipeVault.recipe_latest_revision to serverrecipe@'%';
-grant execute on function RecipeVault.ingredient_id to serverrecipe@'%';
-grant execute on function RecipeVault.lookup_user to serverrecipe@'%';
-grant execute on procedure RecipeVault.build_recipe_json to serverrecipe@'%';
+GRANT EXECUTE ON FUNCTION RecipeVault.recipe_new_revision
+TO 'serverrecipe'@'%';
+GRANT EXECUTE ON FUNCTION RecipeVault.recipe_latest_revision
+TO 'serverrecipe'@'%';
+GRANT EXECUTE ON FUNCTION RecipeVault.ingredient_id
+TO 'serverrecipe'@'%';
+GRANT EXECUTE ON FUNCTION RecipeVault.lookup_user
+TO 'serverrecipe'@'%';
+GRANT EXECUTE ON PROCEDURE RecipeVault.build_recipe_json
+TO 'serverrecipe'@'%';
 
 EOF
+
+echo "Database application users initialized successfully."

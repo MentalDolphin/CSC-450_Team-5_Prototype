@@ -18,7 +18,9 @@ if (!$rv_serverrecipe_passfile) {
 try {
     $recipe_conn = new PDO($PDO_RECIPESERVER, $PDO_RECIPEUSER, $PDO_RECIPEPASS);
 } catch (PDOException $exc) {
-    echo 'There was a problem connecting to Database: ' . $exc.getMessage();
+    error_log('RecipeVault DB connection failed: ' . $exc->getMessage());
+    http_response_code(500);
+    exit;
 }
 
 ?>
