@@ -31,7 +31,7 @@ if (isset($_SESSION['email_address'])) {
     <title>RecipeVault</title>
 
     <link rel="stylesheet" href="resources/style.css" />
-    <script src="script.js" defer="defer"></script>
+    <script type="module" src="js/main.js"></script>
 </head>
 
 <body>
@@ -68,6 +68,15 @@ if (isset($_SESSION['email_address'])) {
         <h1 id="pageHeading" tabindex="-1">Search Recipes</h1>
 
         <p id="statusMessage" role="status" aria-live="polite"></p>
+
+        <div id="sessionNotice" class="error-message" role="alert" hidden>
+            <p>
+                Your session has expired. Anything you typed is still on this page.
+                <a href="login" target="_blank" rel="noopener">Log in again</a>
+                (opens in a new tab), then reload this page, or retry your save if
+                you were in the middle of editing.
+            </p>
+        </div>
 
 
         <!-- ==================================================
@@ -231,8 +240,8 @@ if (isset($_SESSION['email_address'])) {
                     </div>
                 </div>
 
-                <label for="recipeIngredients">Ingredients</label>
-                <div id="recipeIngredients">
+                <span id="ingredientsLabel" class="label">Ingredients</span>
+                <div id="recipeIngredients" role="group" aria-labelledby="ingredientsLabel">
                     <div class="ingredient-row">
                         <input
                             class="ingredientAmount"

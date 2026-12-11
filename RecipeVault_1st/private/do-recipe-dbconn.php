@@ -18,7 +18,16 @@ if (!$rv_serverrecipe_passfile) {
 try {
     $recipe_conn = new PDO($PDO_RECIPESERVER, $PDO_RECIPEUSER, $PDO_RECIPEPASS);
 } catch (PDOException $exc) {
-    echo 'There was a problem connecting to Database: ' . $exc.getMessage();
+    $msg = 'There was a problem connecting to Database: ' . $exc->getMessage();
+
+    // Log to the server log first (visible with `docker compose logs web`).
+    error_log($msg);
+
+    // Give the client something to go off of, for debuggability.
+    header("HTTP/1.1 500 Internal Server Error");
+    header("Content-Type: text/plain; charset=utf-8");
+    echo $msg . "\n";
+    exit;
 }
 
 ?>
